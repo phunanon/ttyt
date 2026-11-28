@@ -1,6 +1,6 @@
 import { BodySigHeaders, NonceSigHeaders } from './crypto';
 import { Contacts } from './hooks/useViewStore';
-import { Mail, MailMetadata } from './types';
+import { MailMetadata } from './types';
 
 let queue = Promise.resolve();
 const wait = () => new Promise<void>(r => setTimeout(r, 1_024));
@@ -52,22 +52,6 @@ export const fetchAllMail = async ({ pubkey, seckey }: Keys) => {
     return;
   }
   return (await res.json()) as MailMetadata[];
-};
-
-const mailCache = new Map<number, Mail>();
-export const fetchMailById = async ({ pubkey, seckey }: Keys, id: number) => {
-  const cached = mailCache.get(id);
-  if (cached) return cached;
-  const res = await Fetch(`/ttyt/v1/mail/${pubkey.hex}/${id}`, {
-    headers: await NonceSigHeaders(seckey),
-  });
-  if (res.status !== 200) {
-    alert('Failed to fetch mail: ' + (await res.text()));
-    return;
-  }
-  const mail = (await res.json()) as Mail;
-  mailCache.set(id, mail);
-  return mail;
 };
 
 export const registerIdentity = async (

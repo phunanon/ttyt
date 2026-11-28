@@ -35,6 +35,5 @@ model Mail {
   recipientId Int
   body        String
   bodySig     String
-  firstLine   String
   recipient   Identity @relation("Recipient", fields: [recipientId], references: [id], onDelete: Cascade)
 }

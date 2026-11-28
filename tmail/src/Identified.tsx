@@ -2,9 +2,9 @@ import { useEffect, useState } from 'preact/hooks';
 import { WithStateProps } from './index.js';
 import { NonceSigHeaders } from './crypto.js';
 import { useViewStore } from './hooks/useViewStore.js';
-import { Mail, MailMetadata } from './types.js';
+import { MailMetadata } from './types.js';
 import { deleteContact, deleteMail, fetchContacts, Fetch } from './api.js';
-import { fetchMailById, fetchAllMail } from './api.js';
+import { fetchAllMail } from './api.js';
 import { useCheckList } from './hooks/useCheckList.js';
 import { Composer, ComposerProps } from './Composer.js';
 import { Header } from './Header.js';
@@ -21,6 +21,21 @@ const R = (sec: number) => {
   if (delta < 3_600) return 'this hour';
   if (delta < 86_400) return 'today';
   return `${Math.ceil(delta / 86_400)} days ago`;
+};
+const Preview = ({ body }: { body: string }) => {
+  const lines = body.split(/\r?\n/).filter(x => x.trim());
+  const last = lines.length > 1 && lines.at(-1);
+  return (
+    <span class="row no-wrap fill" style={{ minWidth: 0 }}>
+      <span
+        class="ellipsis"
+        style={last ? { flexShrink: 0, maxWidth: '50%' } : undefined}
+      >
+        {lines[0]}
+      </span>
+      {last && <span class="ellipsis">{last}</span>}
+    </span>
+  );
 };
 
 type MailboxListProps = WithStateProps<'identified'>;
@@ -99,11 +114,14 @@ const MailboxList = ({ state }: MailboxListProps) => {
         {mailbox.mail.length === 0 && <div class="m-1">No mail.</div>}
         {mailbox.mail.map(m => {
           const viewingClass = m.id === viewingId ? ' viewing' : '';
-          const className = `row gap-05 space-between align-items-center p-05 mail${viewingClass}`;
+          const className = `row no-wrap gap-05 space-between align-items-center p-05 mail${viewingClass}`;
           const handleClick = () => setView({ view: 'mail', mail: m });
           return (
             <button class={className} key={m.id} onClick={handleClick}>
-              <span class="row gap-05 align-items-center no-wrap">
+              <span
+                class="row gap-05 align-items-center no-wrap"
+                style={{ minWidth: 0 }}
+              >
                 <input
                   type="checkbox"
                   onClick={handleSelect(m.id)}
@@ -116,7 +134,7 @@ const MailboxList = ({ state }: MailboxListProps) => {
                   <span style={{ minWidth: '5.5rem', textAlign: 'left' }}>
                     <Identity contact={m} len={8} full />
                   </span>
-                  <span class="ellipsis">{m.firstLine}</span>
+                  <Preview body={m.body} />
                 </span>
               </span>
               <span class="time">{R(m.sentSec)}</span>
@@ -176,17 +194,6 @@ const Contact = ({ you, contact, className, ...props }: ContactProps) => {
 type ViewerProps = WithStateProps<'identified'> & { view: MailMetadata };
 const Viewer = ({ state, view }: ViewerProps) => {
   const { identity } = state;
-  const [mail, setMail] = useState<Mail>();
-
-  useEffect(() => {
-    const fetchMail = async () => {
-      const mail = await fetchMailById(identity, view.id);
-      if (mail) setMail(mail);
-    };
-    fetchMail();
-  }, [view.id]);
-
-  const content = mail ? mail.body : <b>Loading...</b>;
   return (
     <div class="column fill gap-05">
       <div class="row gap-05 space-between align-items-center">
@@ -195,9 +202,9 @@ const Viewer = ({ state, view }: ViewerProps) => {
           contact={{ identity: view.identity, alias: view.alias }}
           full
         />
-        {mail && <span class="time">{A(mail.sentSec)}</span>}
+        <span class="time">{A(view.sentSec)}</span>
       </div>
-      <pre class="fill">{content}</pre>
+      <pre class="fill">{view.body}</pre>
     </div>
   );
 };

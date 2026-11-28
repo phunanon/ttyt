@@ -31,7 +31,6 @@ app.put('/ttyt/v1/mail/:from/:to', async (req, res) => {
   await prisma.mail.create({
     data: {
       sentSec: Math.floor(Date.now() / 1000),
-      firstLine: getFirstLine(body),
       body,
       bodySig,
       identity: from,
@@ -61,7 +60,6 @@ app.get('/ttyt/v1/mail/:identity/:start/:end', async (req, res) => {
       sentSec: true,
       body: true,
       bodySig: true,
-      firstLine: true,
       identity: true,
       alias: true,
     },
@@ -114,13 +112,3 @@ app.delete('/ttyt/v1/mail/:identity/:id', async (req, res) => {
 
   res.status(count ? 200 : 404).end();
 });
-
-function getFirstLine(str: string) {
-  const max = 256;
-  for (let i = 0; i < str.length && i < max; i++) {
-    const c = str[i];
-    if (c === '\n') return str.slice(0, i);
-    if (c === '\r' && str[i + 1] === '\n') return str.slice(0, i);
-  }
-  return str.slice(0, max);
-}
