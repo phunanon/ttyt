@@ -27,8 +27,8 @@ Due to its design, I'm not hesitant to say you can send tmail to me on [7287425.
 
 - **Identity.** An Ed25519 public key.
 - **User authentication.** Request must include these headers:
-  - `X-TTYT-NONCE`: a user-generated nonce
-  - `X-TTYT-NONCE-SIG`: the signature of the nonce using the relevant public key
+  - `X-TTYT-NONCE`: `[epoch seconds]-[user-generated nonce]`
+  - `X-TTYT-NONCE-SIG`: the signature of `[method] [path] [nonce]` (e.g. `GET /ttyt/v1/contacts/[identity] 1795891587-9f3a…`) using the relevant public key
 - **Registration proof-of-work.** Request must include these headers:
   - `X-TTYT-NONCE`: a server-generated nonce
   - `X-TTYT-NONCE-SIG`: must satisfy `Math.clz32(sign(pubkey, X-TTYT-NONCE)) > 12`, where `pubkey` is the relevant identity
@@ -82,7 +82,7 @@ Due to its design, I'm not hesitant to say you can send tmail to me on [7287425.
 
 **No proscribed encryption.** I have debated this in my mind, but it all comes down to not wanting to enforce one particular algorithm over another, and not wanting to lull people into a false sense of security. I wouldn't want users to think that because an encryption method has been baked in that it makes it all inherently safe - it's not. Encryption should be at the client level, and ideally handled with as few tools and codebases as practicable, independent of the communication provider.
 
-**The UK's Online Safety Act.** I was concerned that hosting TTYT would be in scope of the UK's Online Safety Act, and in violation due to no restriction to who can use the service, little ability to moderate, and no formal way to report abuse. However, [email services are exempt](https://www.legislation.gov.uk/ukpga/2023/50/schedule/1/paragraph/1), though the term &ldquo;email&rdquo; is [undefined](https://www.whatdotheyknow.com/request/definition_of_email_for_online_s?unfold=1&utm_source=chatgpt.com).
+**The UK's Online Safety Act.** I was concerned that hosting TTYT would be in scope of the UK's Online Safety Act, and in violation due to no restriction to who can use the service, little ability to moderate, and no formal way to report abuse. However, [email services are exempt](https://www.legislation.gov.uk/ukpga/2023/50/schedule/1/paragraph/1), though the term &ldquo;email&rdquo; is [undefined](https://www.whatdotheyknow.com/request/definition_of_email_for_online_s?unfold=1).
 
 **No custom aliases.** There is no technical reason preventing each identity from having a custom alias. However, it does reduce exposure to GDPR, and does mitigate phishing by encouraging users to exactly identify senders.
 

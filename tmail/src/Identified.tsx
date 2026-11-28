@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
 import { WithStateProps } from './index.js';
-import { NonceSigHeaders } from './crypto.js';
 import { useViewStore } from './hooks/useViewStore.js';
 import { MailMetadata } from './types.js';
 import { deleteContact, deleteMail, fetchContacts, Fetch } from './api.js';
@@ -222,13 +221,8 @@ const ContactsEditor = ({ state }: ContactsEditorProps) => {
   const handleNewContact = async () => {
     const contact = prompt('Enter contact alias / identity');
     if (!contact) return;
-    const res = await Fetch(
-      `/ttyt/v1/contacts/${identity.pubkey.hex}/${contact}`,
-      {
-        method: 'PUT',
-        headers: await NonceSigHeaders(identity.seckey),
-      },
-    );
+    const url = `/ttyt/v1/contacts/${identity.pubkey.hex}/${contact}`;
+    const res = await Fetch(url, { method: 'PUT' }, identity.seckey);
     if (res.status !== 201) {
       alert('Failed to add to contacts: ' + (await res.text()));
       return;

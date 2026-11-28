@@ -4,9 +4,18 @@ declare global {
   type Keys = { readonly seckey: Seckey; readonly pubkey: Pubkey };
 }
 
-export const NonceSigHeaders = async ({ seckey: key }: Seckey) => {
-  const nonce = crypto.getRandomValues(new Uint8Array(16)).toHex();
-  const bytes = new TextEncoder().encode(nonce);
+/** Signs `<method> <path> <nonce>`, so the server can reject other requests or
+ * stale nonces. Call immediately before sending: nonces expire after 60s. */
+export const NonceSigHeaders = async (
+  { seckey: key }: Seckey,
+  method: string,
+  url: string,
+) => {
+  const { pathname, search } = new URL(url, location.origin);
+  const random = crypto.getRandomValues(new Uint8Array(8)).toHex();
+  const nonce = `${Math.floor(Date.now() / 1_000)}-${random}`;
+  const signed = `${method} ${pathname}${search} ${nonce}`;
+  const bytes = new TextEncoder().encode(signed);
   const signature = await crypto.subtle.sign({ name: 'Ed25519' }, key, bytes);
   const sigArr = new Uint8Array(signature);
   return {

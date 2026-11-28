@@ -1,15 +1,25 @@
 import { PrismaClient } from './generated/client';
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
 import express, { Response, Request } from 'express';
-import { CircularBuffer } from './circular-buffer';
 import * as Crypto from './crypto';
 
 const adapter = new PrismaBetterSqlite3({ url: 'file:./prisma/db.db' });
 export const prisma = new PrismaClient({ adapter });
 export const app = express();
+app.disable('x-powered-by');
 export const sec = () => Math.floor(Date.now() / 1_000);
 
-const nonceSigCache = new CircularBuffer(1_024);
+/** Signatures seen within the last 3 minutes, the longest any nonce is valid */
+const seenSigs = new Map<string, number>();
+const AlreadySeen = (sig: string) => {
+  for (const [s, at] of seenSigs) {
+    if (sec() - at <= 180) break;
+    seenSigs.delete(s);
+  }
+  if (seenSigs.has(sig)) return true;
+  seenSigs.set(sig, sec());
+  return false;
+};
 
 export const VerifyNonceSig = async (
   req: Request,
@@ -30,17 +40,21 @@ export const VerifyNonceSig = async (
   }
   const nonce = `${nonceHeader}`;
   const signature = `${signatureHeader}`;
-  if (nonceSigCache.has(signature)) {
-    res.status(429).end('X-TTYT-NONCE-SIG already used');
-    return false;
-  }
-  nonceSigCache.add(signature);
   if (verifyIsServerNonce && !Crypto.VerifyServerNonce(nonce)) {
     res.status(400).end('X-TTYT-NONCE invalid');
     return false;
   }
+  // User nonces are `<epoch seconds>-<nonce>`, signed with the request line
+  const skew = Math.abs(sec() - Number.parseInt(nonce));
+  if (!verifyIsServerNonce && (Number.isNaN(skew) || skew > 60)) {
+    res.status(401).end('X-TTYT-NONCE expired (is your clock correct?)');
+    return false;
+  }
+  const signed = verifyIsServerNonce
+    ? nonce
+    : `${req.method} ${req.originalUrl} ${nonce}`;
   const sigpubkey = pubkey ?? `${publicKeyHeader}`;
-  const sigStatus = await Crypto.CheckEd25519Sig(sigpubkey, nonce, signature);
+  const sigStatus = await Crypto.CheckEd25519Sig(sigpubkey, signed, signature);
   if (sigStatus.sig_error) {
     res.status(400).end(`X-TTYT-NONCE-SIG error: ${sigStatus.sig_error}`);
     return false;
@@ -49,8 +63,12 @@ export const VerifyNonceSig = async (
     res.status(401).end('X-TTYT-NONCE-SIG invalid');
     return false;
   }
+  if (AlreadySeen(signature)) {
+    res.status(429).end('X-TTYT-NONCE-SIG already used');
+    return false;
+  }
 
-  const numBits = Math.clz32(parseInt(signature.slice(0, 8), 16));
+  const numBits = Math.clz32(Number.parseInt(signature.slice(0, 8), 16));
   if (verifyIsServerNonce && numBits < Crypto.numBitsChallenge) {
     const body = `X-TTYT-NONCE-SIG ${numBits} < ${Crypto.numBitsChallenge} leading zero bits`;
     res.status(400).end(body);
@@ -93,7 +111,7 @@ export const RateLimited = (identity: string, res: Response) => {
   }
   identityCache.add(identity);
   return false;
-}
+};
 
 app.use((req, res, next) => {
   if (req.method === 'POST' && !req.is('application/json')) {
