@@ -1,11 +1,4 @@
 declare global {
-  interface Uint8ArrayConstructor {
-    fromHex: (hex: string) => Uint8Array<ArrayBuffer>;
-    fromBase64: (b64: string) => Uint8Array<ArrayBuffer>;
-  }
-  interface Uint8Array {
-    toHex: () => string;
-  }
   type Seckey = { readonly seckey: CryptoKey };
   type Pubkey = { readonly pubkey: ArrayBuffer; readonly hex: string };
   type Keys = { readonly seckey: Seckey; readonly pubkey: Pubkey };

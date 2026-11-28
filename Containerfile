@@ -1,4 +1,4 @@
-FROM node:20 AS build
+FROM node:24 AS build
 
 WORKDIR /app
 
@@ -8,9 +8,10 @@ RUN pnpm install --frozen-lockfile
 RUN pnpm build
 
 
-FROM node:20-slim AS production
+FROM node:24-slim AS production
 
 WORKDIR /app
+ENV NODE_ENV=production
 
 COPY README.md ./README.md
 COPY --from=build /app/dist ./dist

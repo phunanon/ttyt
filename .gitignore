@@ -3,3 +3,5 @@ prisma/migrations
 prisma/db.db
 dist
 src/generated/
+.*.md
+*.db.bak

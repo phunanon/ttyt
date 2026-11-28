@@ -1,0 +1,5 @@
+# Self-contained: full node_modules and own lockfile, separate from the server
+nodeLinker: hoisted
+
+allowBuilds:
+  esbuild: false
