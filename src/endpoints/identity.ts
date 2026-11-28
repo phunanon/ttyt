@@ -35,5 +35,5 @@ app.put('/ttyt/v1/identity/:identity', async (req, res) => {
     alias,
   );
 
-  res.status(201).end(alias);
+  res.status(201).type('text').end(alias);
 });

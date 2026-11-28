@@ -26,7 +26,7 @@ app.put('/ttyt/v1/contacts/:owner/:contact', async (req, res) => {
 
   const resolved = ResolveIdentities(owner, contact);
   if (typeof resolved === 'string') {
-    res.status(404).end(resolved);
+    res.status(404).type('text').end(resolved);
     return;
   }
   const { ownerId, identity, alias } = resolved;
@@ -61,7 +61,7 @@ app.delete('/ttyt/v1/contacts/:owner/:contact', async (req, res) => {
 
   const resolved = ResolveIdentities(owner, contact);
   if (typeof resolved === 'string') {
-    res.status(404).end(resolved);
+    res.status(404).type('text').end(resolved);
     return;
   }
   const { ownerId, identity } = resolved;

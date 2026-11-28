@@ -27,23 +27,25 @@ export const VerifyNonceSig = async (
   const nonceHeader = req.headers['x-ttyt-nonce'];
   const signatureHeader = req.headers['x-ttyt-nonce-sig'];
   if (!nonceHeader || !signatureHeader) {
-    res.status(402).end('X-TTYT-NONCE or X-TTYT-NONCE-SIG missing');
+    const err = 'X-TTYT-NONCE or X-TTYT-NONCE-SIG missing';
+    res.status(402).type('text').end(err);
     return false;
   }
   if (!pubkey && !publicKeyHeader) {
-    res.status(400).end('X-TTYT-PUBKEY missing');
+    res.status(400).type('text').end('X-TTYT-PUBKEY missing');
     return false;
   }
   const nonce = `${nonceHeader}`;
   const signature = `${signatureHeader}`;
   if (verifyIsServerNonce && !Crypto.VerifyServerNonce(nonce)) {
-    res.status(400).end('X-TTYT-NONCE invalid');
+    res.status(400).type('text').end('X-TTYT-NONCE invalid');
     return false;
   }
   // User nonces are `<epoch seconds>-<nonce>`, signed with the request line
   const skew = Math.abs(sec() - Number.parseInt(nonce));
   if (!verifyIsServerNonce && (Number.isNaN(skew) || skew > 60)) {
-    res.status(401).end('X-TTYT-NONCE expired (is your clock correct?)');
+    const err = `X-TTYT-NONCE skew too large: ${skew} seconds`;
+    res.status(401).type('text').end(err);
     return false;
   }
   const signed = verifyIsServerNonce
@@ -52,22 +54,23 @@ export const VerifyNonceSig = async (
   const sigpubkey = pubkey ?? `${publicKeyHeader}`;
   const sigStatus = await Crypto.CheckEd25519Sig(sigpubkey, signed, signature);
   if (sigStatus.sig_error) {
-    res.status(400).end(`X-TTYT-NONCE-SIG error: ${sigStatus.sig_error}`);
+    const err = `X-TTYT-NONCE-SIG error: ${sigStatus.sig_error}`;
+    res.status(400).type('text').end(err);
     return false;
   }
   if (!sigStatus.sig_valid) {
-    res.status(401).end('X-TTYT-NONCE-SIG invalid');
+    res.status(401).type('text').end('X-TTYT-NONCE-SIG invalid');
     return false;
   }
   if (AlreadySeen(signature)) {
-    res.status(429).end('X-TTYT-NONCE-SIG already used');
+    res.status(429).type('text').end('X-TTYT-NONCE-SIG already used');
     return false;
   }
 
   const numBits = Math.clz32(Number.parseInt(signature.slice(0, 8), 16));
   if (verifyIsServerNonce && numBits < Crypto.numBitsChallenge) {
     const body = `X-TTYT-NONCE-SIG ${numBits} < ${Crypto.numBitsChallenge} leading zero bits`;
-    res.status(400).end(body);
+    res.status(400).type('text').end(body);
     return false;
   }
 
@@ -81,17 +84,18 @@ export const VerifyBodySig = async (
 ) => {
   const signatureHeader = req.headers['x-ttyt-body-sig'];
   if (!signatureHeader) {
-    res.status(400).end('X-TTYT-BODY-SIG missing');
+    res.status(400).type('text').end('X-TTYT-BODY-SIG missing');
     return false;
   }
   const signature = `${signatureHeader}`;
   const sigStatus = await Crypto.CheckEd25519Sig(pubkey, req.body, signature);
   if (sigStatus.sig_error) {
-    res.status(500).end(`X-TTYT-BODY-SIG error: ${sigStatus.sig_error}`);
+    const err = `X-TTYT-BODY-SIG error: ${sigStatus.sig_error}`;
+    res.status(500).type('text').end(err);
     return false;
   }
   if (!sigStatus.sig_valid) {
-    res.status(401).end('X-TTYT-BODY-SIG invalid');
+    res.status(401).type('text').end('X-TTYT-BODY-SIG invalid');
     return false;
   }
   return signature;
@@ -102,7 +106,7 @@ setInterval(() => identityCache.clear(), 1_000);
 export const RateLimited = (identity: string, res: Response) => {
   const limited = identityCache.has(identity);
   if (limited) {
-    res.status(429).end('Identity rate limited');
+    res.status(429).type('text').end('Identity rate limited');
     return true;
   }
   identityCache.add(identity);
@@ -122,7 +126,10 @@ const paramRes = {
 for (const [name, re] of Object.entries(paramRes)) {
   app.param(name, (req, res, next, value: string) => {
     if (re.test(value)) next();
-    else res.status(400).end(`[${name}] is not a valid identity or alias`);
+    else {
+      const err = `[${name}] is not a valid identity or alias`;
+      res.status(400).type('text').end(err);
+    }
   });
 }
 

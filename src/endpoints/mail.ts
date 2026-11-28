@@ -15,7 +15,7 @@ app.put('/ttyt/v1/mail/:from/:to', async (req, res) => {
     to,
   );
   if (!recipient) {
-    res.status(404).end('[recipient] not found');
+    res.status(404).type('text').end('[recipient] not found');
     return;
   }
 
@@ -40,7 +40,7 @@ app.put('/ttyt/v1/mail/:from/:to', async (req, res) => {
     recipient.id,
   );
 
-  res.status(200).end('Mail sent');
+  res.status(200).type('text').end('Mail sent');
 });
 
 app.get('/ttyt/v1/mail/:identity/:start/:end', async (req, res) => {
@@ -51,6 +51,7 @@ app.get('/ttyt/v1/mail/:identity/:start/:end', async (req, res) => {
   if (!Number.isInteger(gte) || !Number.isInteger(lte)) {
     res
       .status(400)
+      .type('text')
       .end('[start epoch seconds] or [end epoch seconds] is not a number');
     return;
   }
@@ -72,7 +73,7 @@ app.get('/ttyt/v1/mail/:identity/:id', async (req, res) => {
   const { identity } = req.params;
   if (RateLimited(identity, res)) return;
   if (!Number.isInteger(id)) {
-    res.status(400).end('[id] is not a number');
+    res.status(400).type('text').end('[id] is not a number');
     return;
   }
   if (!(await VerifyNonceSig(req, res, req.params.identity, false))) return;
@@ -83,7 +84,7 @@ app.get('/ttyt/v1/mail/:identity/:id', async (req, res) => {
     identity,
   );
   if (!mail) {
-    res.status(404).end('Mail with that [id] not found');
+    res.status(404).type('text').end('Mail with that [id] not found');
     return;
   }
   res.json(mail);
@@ -94,7 +95,7 @@ app.delete('/ttyt/v1/mail/:identity/:id', async (req, res) => {
   const { identity } = req.params;
   if (RateLimited(identity, res)) return;
   if (!Number.isInteger(id)) {
-    res.status(400).end('[id] is not a number');
+    res.status(400).type('text').end('[id] is not a number');
     return;
   }
   if (!(await VerifyNonceSig(req, res, identity, false))) return;
