@@ -54,7 +54,7 @@ app.get('/ttyt/v1/mail/:identity/:start/:end', async (req, res) => {
       .end('[start epoch seconds] or [end epoch seconds] is not a number');
     return;
   }
-  if (!VerifyNonceSig(req, res, identity, false)) return;
+  if (!(await VerifyNonceSig(req, res, identity, false))) return;
   const mail = await prisma.mail.findMany({
     select: {
       id: true,
@@ -80,7 +80,7 @@ app.get('/ttyt/v1/mail/:identity/:id', async (req, res) => {
     res.status(400).end('[id] is not a number');
     return;
   }
-  if (!VerifyNonceSig(req, res, req.params.identity, false)) return;
+  if (!(await VerifyNonceSig(req, res, req.params.identity, false))) return;
   const mail = await prisma.mail.findFirst({
     select: {
       sentSec: true,
@@ -106,9 +106,11 @@ app.delete('/ttyt/v1/mail/:identity/:id', async (req, res) => {
     res.status(400).end('[id] is not a number');
     return;
   }
-  if (!VerifyNonceSig(req, res, identity, false)) return;
+  if (!(await VerifyNonceSig(req, res, identity, false))) return;
 
-  const { count } = await prisma.mail.deleteMany({ where: { id } });
+  const { count } = await prisma.mail.deleteMany({
+    where: { id, recipient: { identity } },
+  });
 
   res.status(count ? 200 : 404).end();
 });
