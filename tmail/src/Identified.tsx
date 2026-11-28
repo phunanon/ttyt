@@ -3,7 +3,7 @@ import { WithStateProps } from './index.js';
 import { NonceSigHeaders } from './crypto.js';
 import { useViewStore } from './hooks/useViewStore.js';
 import { Mail, MailMetadata } from './types.js';
-import { deleteContact, deleteMail, fetchContacts } from './api.js';
+import { deleteContact, deleteMail, fetchContacts, Fetch } from './api.js';
 import { fetchMailById, fetchAllMail } from './api.js';
 import { useCheckList } from './hooks/useCheckList.js';
 import { Composer, ComposerProps } from './Composer.js';
@@ -212,7 +212,7 @@ const ContactsEditor = ({ state }: ContactsEditorProps) => {
   const handleNewContact = async () => {
     const contact = prompt('Enter contact alias / identity');
     if (!contact) return;
-    const res = await fetch(
+    const res = await Fetch(
       `/ttyt/v1/contacts/${identity.pubkey.hex}/${contact}`,
       {
         method: 'PUT',
@@ -223,10 +223,8 @@ const ContactsEditor = ({ state }: ContactsEditorProps) => {
       alert('Failed to add to contacts: ' + (await res.text()));
       return;
     }
-    setTimeout(async () => {
-      const contacts = await fetchContacts(identity);
-      if (contacts) setContacts(contacts);
-    }, 1_500);
+    const contacts = await fetchContacts(identity);
+    if (contacts) setContacts(contacts);
   };
 
   const handleDelete = async () => {

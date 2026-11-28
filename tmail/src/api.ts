@@ -2,18 +2,12 @@ import { BodySigHeaders, NonceSigHeaders } from './crypto';
 import { Contacts } from './hooks/useViewStore';
 import { Mail, MailMetadata } from './types';
 
-let lastCall = 0;
-type F = typeof fetch;
-function Fetch(...args: Parameters<F>): ReturnType<F> {
-  const now = Date.now();
-  const scheduled = Math.max(now, lastCall + 1_024);
-  lastCall = scheduled;
-  const wait = scheduled - now;
-  return new Promise<Awaited<ReturnType<F>>>((resolve, reject) => {
-    setTimeout(() => {
-      fetch(...args).then(resolve, reject);
-    }, wait);
-  });
+let queue = Promise.resolve();
+const wait = () => new Promise<void>(r => setTimeout(r, 1_024));
+export function Fetch(...args: Parameters<typeof fetch>) {
+  const res = queue.then(() => fetch(...args));
+  queue = res.then(wait, wait);
+  return res;
 }
 
 export const fetchContacts = async ({ pubkey, seckey }: Keys) => {
@@ -102,7 +96,7 @@ export const sendMail = async (
   nonceHeaders?: NonceSigHeaders,
 ) => {
   const bodySigHeaders = await BodySigHeaders(seckey, body);
-  const res = await fetch(`/ttyt/v1/mail/${pubkey.hex}/${to}`, {
+  const res = await Fetch(`/ttyt/v1/mail/${pubkey.hex}/${to}`, {
     method: 'PUT',
     headers: { ...bodySigHeaders, ...nonceHeaders },
     body,
