@@ -10,8 +10,8 @@ export type ComposerProps = WithStateProps<'identified' | 'anonymous'> & {
 };
 export const Composer = ({ state, ...props }: ComposerProps) => {
   const { page, identity } = state;
-  const [contacts, setSidebar, body, setBody, setSent] = useViewStore(
-    x => [x.contacts, x.setSidebar, x.draft, x.setDraft, x.setSent],
+  const [contacts, setSidebar, body, setBody, sent, setSent] = useViewStore(
+    x => [x.contacts, x.setSidebar, x.draft, x.setDraft, x.sent, x.setSent],
   );
   const [to, setTo] = useState(props.to ?? '');
   const [pow, setPow] = useState<PoWResult>();
@@ -25,7 +25,7 @@ export const Composer = ({ state, ...props }: ComposerProps) => {
         }
       : undefined;
     const status = await sendMail(identity, to, body, nonceSigHeaders);
-    if (status === 200) setSent(body);
+    if (status === 200) setSent({ to, body });
     if (status === 402) setSidebar({ kind: 'mail-pow', onResult: setPow });
     if (pow) {
       setPow(undefined);
@@ -73,11 +73,14 @@ export const Composer = ({ state, ...props }: ComposerProps) => {
           class="fill"
           placeholder="Recipient alias / identity"
           value={to}
-          onChange={e => setTo(e.currentTarget.value)}
+          onInput={e => setTo(e.currentTarget.value)}
         />
         {contactSelector}
         <Button onClick={handleSend}>
           {pow ? 'Send with proof-of-work ✅' : 'Send'}
+          {sent?.body === body && sent.to === to && (
+            <span style={{ lineHeight: 0 }}> ✓</span>
+          )}
         </Button>
       </div>
       <textarea

@@ -16,13 +16,13 @@ type ViewStore = {
   contacts: Contacts;
   sidebar?: SidebarState;
   draft: string;
-  sent?: string;
+  sent?: { to: string; body: string };
   setBottom: (view: SetterArg<BottomPanelView>) => void;
   setContacts: (contacts: Contacts) => void;
   setSidebar: (sidebar?: SidebarState) => void;
   evictContact: (identity: string) => void;
   setDraft: (draft: string) => void;
-  setSent: (sent: string) => void;
+  setSent: (sent: { to: string; body: string }) => void;
 };
 
 export const useViewStore = createWithEqualityFn<ViewStore>()(
@@ -55,5 +55,5 @@ export const useViewStore = createWithEqualityFn<ViewStore>()(
 
 addEventListener('beforeunload', e => {
   const { draft, sent } = useViewStore.getState();
-  if (draft && draft !== sent) e.preventDefault();
+  if (draft && draft !== sent?.body) e.preventDefault();
 });
