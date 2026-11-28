@@ -1,4 +1,5 @@
-import { app, prisma, RateLimited, VerifyNonceSig } from '../infrastructure';
+import { app, RateLimited, sec, VerifyNonceSig } from '../infrastructure';
+import { get, run } from '../db';
 
 app.put('/ttyt/v1/identity/:identity', async (req, res) => {
   const { identity } = req.params;
@@ -6,33 +7,33 @@ app.put('/ttyt/v1/identity/:identity', async (req, res) => {
 
   if (!(await VerifyNonceSig(req, res, identity))) return;
 
-  {
-    const exists = await prisma.identity.findUnique({ where: { identity } });
-    if (exists) {
-      res.status(200).end();
-      return;
-    }
+  if (get('SELECT 1 FROM Identity WHERE identity = ?', identity)) {
+    res.status(200).end();
+    return;
   }
 
   let alias = identity.slice(0, 1);
   for (let i = 0; i < identity.length; ++i) {
-    const exists = await prisma.identity.findUnique({ where: { alias } });
-    if (exists) {
+    if (get('SELECT 1 FROM Identity WHERE alias = ?', alias)) {
       alias = identity.slice(0, i + 1);
     } else {
       break;
     }
   }
 
-  const sec = Math.floor(Date.now() / 1_000);
-  const dbIdentity = await prisma.identity.upsert({
-    where: { identity },
-    create: { createdSec: sec, identity, alias },
-    update: {},
-  });
-  await prisma.contact.create({
-    data: { addedSec: sec, ownerId: dbIdentity.id, identity, alias },
-  });
+  const { lastInsertRowid: ownerId } = run(
+    'INSERT INTO Identity (createdSec, identity, alias) VALUES (?, ?, ?)',
+    sec(),
+    identity,
+    alias,
+  );
+  run(
+    'INSERT INTO Contact (addedSec, ownerId, identity, alias) VALUES (?, ?, ?, ?)',
+    sec(),
+    ownerId,
+    identity,
+    alias,
+  );
 
   res.status(201).end(alias);
 });

@@ -1,10 +1,6 @@
-import { PrismaClient } from './generated/client';
-import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
 import express, { Response, Request, RequestHandler } from 'express';
 import * as Crypto from './crypto';
 
-const adapter = new PrismaBetterSqlite3({ url: 'file:./prisma/db.db' });
-export const prisma = new PrismaClient({ adapter });
 export const app = express();
 app.disable('x-powered-by');
 export const sec = () => Math.floor(Date.now() / 1_000);

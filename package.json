@@ -4,8 +4,6 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "migrate": "prisma migrate dev; prisma generate",
-    "refresh-db": "rm -rf prisma/migrations prisma/db.db; prisma migrate dev --name init",
     "start": "export NODE_ENV=production; export PORT=3333; node dist/index.js",
     "dev": "export PORT=3333; concurrently \"tsc -w\" \"nodemon dist/index.js\"",
     "build": "tsc"
@@ -15,8 +13,6 @@
   "license": "GPL-3.0-only",
   "packageManager": "pnpm@12.23.0",
   "dependencies": {
-    "@prisma/adapter-better-sqlite3": "^7.10.1",
-    "@prisma/client": "^7.10.1",
     "express": "^5.3.0"
   },
   "devDependencies": {
@@ -24,7 +20,6 @@
     "@types/node": "^24.19.4",
     "concurrently": "^10.0.7",
     "nodemon": "^3.1.14",
-    "prisma": "^7.10.1",
     "typescript": "^7.0.2"
   }
 }

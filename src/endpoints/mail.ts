@@ -1,5 +1,6 @@
-import { app, prisma } from '../infrastructure';
+import { app, sec } from '../infrastructure';
 import { RateLimited, VerifyBodySig, VerifyNonceSig } from '../infrastructure';
+import { all, get, run } from '../db';
 
 app.put('/ttyt/v1/mail/:from/:to', async (req, res) => {
   const { from, to } = req.params;
@@ -8,36 +9,36 @@ app.put('/ttyt/v1/mail/:from/:to', async (req, res) => {
   const bodySig = await VerifyBodySig(req, res, from);
   if (!bodySig) return;
 
-  const where = to.length === 64 ? { identity: to } : { alias: to };
-  const recipient = await prisma.identity.findUnique({ where });
+  const column = to.length === 64 ? 'identity' : 'alias';
+  const recipient = get<{ id: number }>(
+    `SELECT id FROM Identity WHERE ${column} = ?`,
+    to,
+  );
   if (!recipient) {
     res.status(404).end('[recipient] not found');
     return;
   }
 
-  const passesChallenge = await (async () => {
-    const contact = await prisma.contact.findFirst({
-      where: { ownerId: recipient.id, identity: from },
-    });
-    if (contact) return true;
-    return await VerifyNonceSig(req, res);
-  })();
-  if (!passesChallenge) return;
+  const isContact = get(
+    'SELECT 1 FROM Contact WHERE ownerId = ? AND identity = ?',
+    recipient.id,
+    from,
+  );
+  if (!isContact && !(await VerifyNonceSig(req, res))) return;
 
-  const body = `${req.body}`;
-  const alias = await prisma.identity
-    .findUnique({ where: { identity: from }, select: { alias: true } })
-    .then(x => x?.alias);
-  await prisma.mail.create({
-    data: {
-      sentSec: Math.floor(Date.now() / 1000),
-      body,
-      bodySig,
-      identity: from,
-      alias,
-      recipient: { connect: { id: recipient.id } },
-    },
-  });
+  const sender = get<{ alias: string }>(
+    'SELECT alias FROM Identity WHERE identity = ?',
+    from,
+  );
+  run(
+    'INSERT INTO Mail (sentSec, body, bodySig, identity, alias, recipientId) VALUES (?, ?, ?, ?, ?, ?)',
+    sec(),
+    `${req.body}`,
+    bodySig,
+    from,
+    sender?.alias ?? null,
+    recipient.id,
+  );
 
   res.status(200).end('Mail sent');
 });
@@ -54,19 +55,15 @@ app.get('/ttyt/v1/mail/:identity/:start/:end', async (req, res) => {
     return;
   }
   if (!(await VerifyNonceSig(req, res, identity, false))) return;
-  const mail = await prisma.mail.findMany({
-    select: {
-      id: true,
-      sentSec: true,
-      body: true,
-      bodySig: true,
-      identity: true,
-      alias: true,
-    },
-    where: { recipient: { identity }, sentSec: { gte, lte } },
-    orderBy: { sentSec: 'desc' },
-    take: 100,
-  });
+  const mail = all(
+    `SELECT m.id, m.sentSec, m.body, m.bodySig, m.identity, m.alias FROM Mail m
+     JOIN Identity r ON r.id = m.recipientId
+     WHERE r.identity = ? AND m.sentSec BETWEEN ? AND ?
+     ORDER BY m.sentSec DESC LIMIT 100`,
+    identity,
+    gte,
+    lte,
+  );
   res.json(mail);
 });
 
@@ -79,16 +76,12 @@ app.get('/ttyt/v1/mail/:identity/:id', async (req, res) => {
     return;
   }
   if (!(await VerifyNonceSig(req, res, req.params.identity, false))) return;
-  const mail = await prisma.mail.findFirst({
-    select: {
-      sentSec: true,
-      body: true,
-      bodySig: true,
-      identity: true,
-      alias: true,
-    },
-    where: { id, recipient: { identity } },
-  });
+  const mail = get(
+    `SELECT m.sentSec, m.body, m.bodySig, m.identity, m.alias FROM Mail m
+     JOIN Identity r ON r.id = m.recipientId WHERE m.id = ? AND r.identity = ?`,
+    id,
+    identity,
+  );
   if (!mail) {
     res.status(404).end('Mail with that [id] not found');
     return;
@@ -106,9 +99,12 @@ app.delete('/ttyt/v1/mail/:identity/:id', async (req, res) => {
   }
   if (!(await VerifyNonceSig(req, res, identity, false))) return;
 
-  const { count } = await prisma.mail.deleteMany({
-    where: { id, recipient: { identity } },
-  });
+  const { changes } = run(
+    `DELETE FROM Mail WHERE id = ?
+     AND recipientId = (SELECT id FROM Identity WHERE identity = ?)`,
+    id,
+    identity,
+  );
 
-  res.status(count ? 200 : 404).end();
+  res.status(changes ? 200 : 404).end();
 });

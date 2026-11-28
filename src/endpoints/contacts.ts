@@ -1,24 +1,21 @@
-import { app, prisma, RateLimited, VerifyNonceSig } from '../infrastructure';
+import { app, RateLimited, sec, VerifyNonceSig } from '../infrastructure';
+import { all, get, run } from '../db';
 
-const ResolveIdentities = async (identity: string, contact: string) => {
-  if (contact.length !== 64) {
-    const parties = await prisma.identity.findMany({
-      where: { OR: [{ identity }, { alias: contact }] },
-    });
-    const ownerEntry = parties.find(p => p.identity === identity);
-    const contactEntry = parties.find(p => p.alias === contact);
-    if (!ownerEntry) return 'owner identity not found';
-    if (!contactEntry) return 'contact alias not found';
-    return {
-      ownerId: ownerEntry.id,
-      identity: contactEntry.identity,
-      alias: contact,
-    };
+const ResolveIdentities = (identity: string, contact: string) => {
+  const owner = get<{ id: number }>(
+    'SELECT id FROM Identity WHERE identity = ?',
+    identity,
+  );
+  if (!owner) return 'owner identity not found';
+  if (contact.length === 64) {
+    return { ownerId: owner.id, identity: contact, alias: contact };
   }
-  const owner = await prisma.identity.findUnique({ where: { identity } });
-  return owner
-    ? { ownerId: owner.id, identity: contact, alias: contact }
-    : 'owner identity not found';
+  const entry = get<{ identity: string }>(
+    'SELECT identity FROM Identity WHERE alias = ?',
+    contact,
+  );
+  if (!entry) return 'contact alias not found';
+  return { ownerId: owner.id, identity: entry.identity, alias: contact };
 };
 
 app.put('/ttyt/v1/contacts/:owner/:contact', async (req, res) => {
@@ -27,19 +24,16 @@ app.put('/ttyt/v1/contacts/:owner/:contact', async (req, res) => {
 
   if (!(await VerifyNonceSig(req, res, owner, false))) return;
 
-  const resolved = await ResolveIdentities(owner, contact);
+  const resolved = ResolveIdentities(owner, contact);
   if (typeof resolved === 'string') {
     res.status(404).end(resolved);
     return;
   }
   const { ownerId, identity, alias } = resolved;
 
-  const addedSec = Math.floor(Date.now() / 1_000);
-  await prisma.contact.upsert({
-    where: { ownerId_identity: { ownerId, identity } },
-    create: { addedSec, ownerId, identity, alias },
-    update: {},
-  });
+  const insertContactSql =
+    'INSERT OR IGNORE INTO Contact (addedSec, ownerId, identity, alias) VALUES (?, ?, ?, ?)';
+  run(insertContactSql, sec(), ownerId, identity, alias);
 
   res.status(201).end();
 });
@@ -50,10 +44,11 @@ app.get('/ttyt/v1/contacts/:owner', async (req, res) => {
 
   if (!(await VerifyNonceSig(req, res, owner, false))) return;
 
-  const contacts = await prisma.contact.findMany({
-    where: { owner: { identity: owner } },
-    select: { identity: true, addedSec: true, alias: true },
-  });
+  const contacts = all(
+    `SELECT c.identity, c.addedSec, c.alias FROM Contact c
+     JOIN Identity o ON o.id = c.ownerId WHERE o.identity = ?`,
+    owner,
+  );
 
   res.json(contacts);
 });
@@ -64,14 +59,16 @@ app.delete('/ttyt/v1/contacts/:owner/:contact', async (req, res) => {
 
   if (!(await VerifyNonceSig(req, res, owner, false))) return;
 
-  const resolved = await ResolveIdentities(owner, contact);
+  const resolved = ResolveIdentities(owner, contact);
   if (typeof resolved === 'string') {
     res.status(404).end(resolved);
     return;
   }
   const { ownerId, identity } = resolved;
 
-  await prisma.contact.deleteMany({ where: { ownerId, identity } });
+  const deleteContactSql =
+    'DELETE FROM Contact WHERE ownerId = ? AND identity = ?';
+  run(deleteContactSql, ownerId, identity);
 
   res.status(204).end();
 });
