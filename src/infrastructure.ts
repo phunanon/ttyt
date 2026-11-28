@@ -1,6 +1,6 @@
 import { PrismaClient } from './generated/client';
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
-import express, { Response, Request } from 'express';
+import express, { Response, Request, RequestHandler } from 'express';
 import * as Crypto from './crypto';
 
 const adapter = new PrismaBetterSqlite3({ url: 'file:./prisma/db.db' });
@@ -113,6 +113,39 @@ export const RateLimited = (identity: string, res: Response) => {
   return false;
 };
 
+// Identities are 64 lowercase hex; aliases are hex prefixes of identities
+const id = /^[0-9a-f]{64}$/;
+const idOrAlias = /^[0-9a-f]{1,64}$/;
+const paramRes = {
+  identity: id,
+  owner: id,
+  from: id,
+  to: idOrAlias,
+  contact: idOrAlias,
+};
+for (const [name, re] of Object.entries(paramRes)) {
+  app.param(name, (req, res, next, value: string) => {
+    if (re.test(value)) next();
+    else res.status(400).end(`[${name}] is not a valid identity or alias`);
+  });
+}
+
+const ContentSecurityPolicy = (): RequestHandler => {
+  const csp = [
+    "default-src 'self'",
+    "style-src 'self' 'unsafe-inline'", // tmail's <style> is inline
+    'worker-src blob:', // proof-of-work workers
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+  ].join('; ');
+  return (req, res, next) => {
+    res.setHeader('Content-Security-Policy', csp);
+    next();
+  };
+};
+
+const csp = ContentSecurityPolicy();
+app.use(csp);
 app.use((req, res, next) => {
   if (req.method === 'POST' && !req.is('application/json')) {
     req.headers['content-type'] = 'application/json';
