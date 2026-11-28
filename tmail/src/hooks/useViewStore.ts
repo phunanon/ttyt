@@ -15,16 +15,21 @@ type ViewStore = {
   bottom: BottomPanelView;
   contacts: Contacts;
   sidebar?: SidebarState;
+  draft: string;
+  sent?: string;
   setBottom: (view: SetterArg<BottomPanelView>) => void;
   setContacts: (contacts: Contacts) => void;
   setSidebar: (sidebar?: SidebarState) => void;
   evictContact: (identity: string) => void;
+  setDraft: (draft: string) => void;
+  setSent: (sent: string) => void;
 };
 
 export const useViewStore = createWithEqualityFn<ViewStore>()(
   (set, get) => ({
     bottom: { view: 'compose' },
     contacts: [],
+    draft: '',
     setBottom: view => {
       const prev = get().bottom;
       const bottom = typeof view === 'function' ? view(prev) : view;
@@ -42,6 +47,13 @@ export const useViewStore = createWithEqualityFn<ViewStore>()(
         ),
       }),
     setSidebar: sidebar => set({ sidebar }),
+    setDraft: draft => set({ draft }),
+    setSent: sent => set({ sent }),
   }),
   shallow,
 );
+
+addEventListener('beforeunload', e => {
+  const { draft, sent } = useViewStore.getState();
+  if (draft && draft !== sent) e.preventDefault();
+});

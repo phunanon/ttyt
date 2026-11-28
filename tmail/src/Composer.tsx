@@ -10,9 +10,10 @@ export type ComposerProps = WithStateProps<'identified' | 'anonymous'> & {
 };
 export const Composer = ({ state, ...props }: ComposerProps) => {
   const { page, identity } = state;
-  const [contacts, setSidebar] = useViewStore(x => [x.contacts, x.setSidebar]);
+  const [contacts, setSidebar, body, setBody, setSent] = useViewStore(
+    x => [x.contacts, x.setSidebar, x.draft, x.setDraft, x.setSent],
+  );
   const [to, setTo] = useState(props.to ?? '');
-  const [body, setBody] = useState('');
   const [pow, setPow] = useState<PoWResult>();
 
   const handleSend = async () => {
@@ -24,6 +25,7 @@ export const Composer = ({ state, ...props }: ComposerProps) => {
         }
       : undefined;
     const status = await sendMail(identity, to, body, nonceSigHeaders);
+    if (status === 200) setSent(body);
     if (status === 402) setSidebar({ kind: 'mail-pow', onResult: setPow });
     if (pow) {
       setPow(undefined);
@@ -81,7 +83,7 @@ export const Composer = ({ state, ...props }: ComposerProps) => {
       <textarea
         placeholder="Mail body"
         value={body}
-        onChange={e => setBody(e.currentTarget.value)}
+        onInput={e => setBody(e.currentTarget.value)}
         class="fill"
       />
     </div>
