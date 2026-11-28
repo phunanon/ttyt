@@ -30,6 +30,8 @@ const MailboxList = ({ state }: MailboxListProps) => {
     x.bottom.view === 'mail' ? x.bottom.mail.id : undefined,
   );
   const setView = useViewStore(x => x.setBottom);
+  const toggleComposer = () =>
+    setView(v => ({ view: v.view === 'compose' ? 'closed' : 'compose' }));
 
   type Mailbox = { retrieved: Date; mail: MailMetadata[] };
   const [mailbox, setMailbox] = useState<Mailbox>();
@@ -62,6 +64,7 @@ const MailboxList = ({ state }: MailboxListProps) => {
   const headerButtons = (
     <>
       <span class="btn-group">
+        <button onClick={toggleComposer}>Compose</button>
         <button onClick={() => setView({ view: 'contacts' })}>Contacts</button>
         <Button onClick={fetchMail}>Refresh</Button>
       </span>
@@ -285,6 +288,7 @@ const BottomPanel = (props: BottomPanelProps) => {
 
 export const Identified = (props: WithStateProps<'identified'>) => {
   const setContacts = useViewStore(x => x.setContacts);
+  const closed = useViewStore(x => x.bottom.view === 'closed');
 
   useEffect(() => {
     async function fetchAsync() {
@@ -297,9 +301,11 @@ export const Identified = (props: WithStateProps<'identified'>) => {
   return (
     <div class="column" style={{ height: '100vh' }}>
       <MailboxList {...props} key={JSON.stringify(props)} />
-      <div class="fill card column scroll">
-        <BottomPanel {...props} />
-      </div>
+      {!closed && (
+        <div class="fill card column scroll">
+          <BottomPanel {...props} />
+        </div>
+      )}
     </div>
   );
 };

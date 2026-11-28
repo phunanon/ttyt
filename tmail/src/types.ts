@@ -12,4 +12,5 @@ export type Mail = MailMetadata & {
 export type BottomPanelView =
   | { view: 'compose'; to?: string }
   | { view: 'contacts' }
-  | { view: 'mail'; mail: MailMetadata };
+  | { view: 'mail'; mail: MailMetadata }
+  | { view: 'closed' };
