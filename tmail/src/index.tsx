@@ -6,6 +6,7 @@ import { Anonymous } from './Anonymous.js';
 import { IngestSeckey } from './crypto.js';
 import { useViewStore } from './hooks/useViewStore.js';
 import { Sidebar } from './Sidebar.js';
+import { Button } from './Button.js';
 
 export type State =
   | { page: 'greeter' }
@@ -34,7 +35,7 @@ const PkInput = ({ id, onSubmit }: PkInputProps) => {
         onInput={e => setTypedPk(e.currentTarget.value)}
         onKeyDown={e => e.key === 'Enter' && onSubmit(typedPk)}
       />
-      <button onClick={() => onSubmit(typedPk)}>➡️</button>
+      <Button onClick={() => onSubmit(typedPk)}>➡️</Button>
     </div>
   );
 };

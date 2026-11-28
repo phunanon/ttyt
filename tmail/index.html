@@ -142,6 +142,37 @@
         border: 2px solid var(--act);
         border-radius: 0.5rem;
       }
+      .busy {
+        position: relative;
+        cursor: progress;
+        &::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          background-color: rgb(0 0 0 / 60%);
+        }
+        &::before {
+          content: '';
+          position: absolute;
+          z-index: 1;
+          top: 50%;
+          left: 50%;
+          width: 1em;
+          height: 1em;
+          margin: -0.5em;
+          box-sizing: border-box;
+          border: 2px solid #fff;
+          border-right-color: transparent;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+        }
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
       .btn-group {
         flex-shrink: 0;
         > button:first-child:not(:last-child) {

@@ -4,6 +4,7 @@ import { IngestSeckey } from './crypto.js';
 import { registerIdentity } from './api.js';
 import { PoWorker, PoWResult } from './PoWorker.js';
 import { downloadJson } from './utils/download.js';
+import { Button } from './Button.js';
 
 export const Register = ({ set }: WithStateProps<'register'>) => {
   return (
@@ -60,7 +61,7 @@ const RenderPowResult =
           <button onClick={() => setReveal(true)}>Reveal identity</button>
         )}
         <button onClick={handleDownload(result)}>Download identity</button>
-        <button onClick={handleSubmit(result)}>Submit identity</button>
+        <Button onClick={handleSubmit(result)}>Submit identity</Button>
       </div>
     );
   };

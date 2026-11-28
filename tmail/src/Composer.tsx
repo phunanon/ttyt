@@ -3,6 +3,7 @@ import { WithStateProps } from '.';
 import { useViewStore } from './hooks/useViewStore';
 import { sendMail } from './api';
 import { PoWResult } from './PoWorker';
+import { Button } from './Button';
 
 export type ComposerProps = WithStateProps<'identified' | 'anonymous'> & {
   to?: string;
@@ -73,9 +74,9 @@ export const Composer = ({ state, ...props }: ComposerProps) => {
           onChange={e => setTo(e.currentTarget.value)}
         />
         {contactSelector}
-        <button onClick={handleSend}>
+        <Button onClick={handleSend}>
           {pow ? 'Send with proof-of-work ✅' : 'Send'}
-        </button>
+        </Button>
       </div>
       <textarea
         placeholder="Mail body"

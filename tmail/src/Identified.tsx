@@ -8,6 +8,7 @@ import { fetchMailById, fetchAllMail } from './api.js';
 import { useCheckList } from './hooks/useCheckList.js';
 import { Composer, ComposerProps } from './Composer.js';
 import { Header } from './Header.js';
+import { Button } from './Button.js';
 
 const A = (sec: number) =>
   new Intl.DateTimeFormat('en-GB', {
@@ -62,13 +63,13 @@ const MailboxList = ({ state }: MailboxListProps) => {
     <>
       <span class="btn-group">
         <button onClick={() => setView({ view: 'contacts' })}>Contacts</button>
-        <button onClick={fetchMail}>Refresh</button>
+        <Button onClick={fetchMail}>Refresh</Button>
       </span>
       {!!selected.length && (
         <>
-          <button class="sm" onClick={handleDelete}>
+          <Button class="sm" onClick={handleDelete}>
             🗑️
-          </button>
+          </Button>
           <div class="row gap-05 align-items-center">
             <input
               type="checkbox"
@@ -241,9 +242,9 @@ const ContactsEditor = ({ state }: ContactsEditorProps) => {
 
   const buttons = [
     selected.length ? (
-      <button class="sm" onClick={handleDelete}>
+      <Button class="sm" onClick={handleDelete}>
         🗑️
-      </button>
+      </Button>
     ) : null,
   ].filter(x => !!x);
 
@@ -267,7 +268,7 @@ const ContactsEditor = ({ state }: ContactsEditorProps) => {
   return (
     <div class="column fill gap-05">
       <span class="row gap-05 align-items-center">
-        <button onClick={handleNewContact}>Add new contact</button>
+        <Button onClick={handleNewContact}>Add new contact</Button>
         {!!buttons.length && <div class="btn-group">{buttons}</div>}
       </span>
       {rows}
