@@ -16,22 +16,17 @@ const A = (sec: number) =>
   }).format(new Date(sec * 1000));
 const R = (sec: number) => {
   const delta = Math.floor(Date.now() / 1_000) - sec;
-  if (delta < 60) return 'this minute';
-  if (delta < 3_600) return 'this hour';
-  if (delta < 86_400) return 'today';
-  return `${Math.ceil(delta / 86_400)} days ago`;
+  if (delta < 60) return 'now';
+  if (delta < 3_600) return '<1h';
+  if (delta < 86_400) return '<1d';
+  return `${Math.ceil(delta / 86_400)}d ago`;
 };
 const Preview = ({ body }: { body: string }) => {
   const lines = body.split(/\r?\n/).filter(x => x.trim());
   const last = lines.length > 1 && lines.at(-1);
   return (
-    <span class="row no-wrap fill" style={{ minWidth: 0 }}>
-      <span
-        class="ellipsis"
-        style={last ? { flexShrink: 0, maxWidth: '50%' } : undefined}
-      >
-        {lines[0]}
-      </span>
+    <span class="row no-wrap gap-05 fill" style={{ minWidth: 0 }}>
+      <span class={`ellipsis ${last ? 'preview-split' : ''}`}>{lines[0]}</span>
       {last && <span class="ellipsis">{last}</span>}
     </span>
   );
@@ -118,7 +113,7 @@ const MailboxList = ({ state }: MailboxListProps) => {
           return (
             <button class={className} key={m.id} onClick={handleClick}>
               <span
-                class="row gap-05 align-items-center no-wrap"
+                class="row gap-05 align-items-center no-wrap fill"
                 style={{ minWidth: 0 }}
               >
                 <input
@@ -127,7 +122,7 @@ const MailboxList = ({ state }: MailboxListProps) => {
                   checked={selected.includes(m.id)}
                 />
                 <span
-                  class="row gap-1 align-items-center no-wrap"
+                  class="row align-items-center no-wrap fill"
                   style={{ minWidth: 0 }}
                 >
                   <span style={{ minWidth: '5.5rem', textAlign: 'left' }}>

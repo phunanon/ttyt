@@ -127,7 +127,6 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        padding-right: 1rem;
       }
       .code {
         font-family: monospace;
@@ -242,7 +241,7 @@
       p {
         max-width: 32rem;
       }
-      @media only screen and (max-width: 512px) {
+      @media only screen and (max-width: 32rem) {
         h1 {
           display: none;
         }
@@ -266,12 +265,23 @@
       .content.has-sidebar {
         margin-right: 16rem;
       }
+      .preview-split {
+        flex-shrink: 0;
+        max-width: 50%;
+      }
       @media screen and (max-width: 32rem) {
         .sidebar {
-          position: static;
+          width: 100%;
         }
-        .content {
+        .content.has-sidebar {
           margin-right: 0;
+        }
+        .preview-split {
+          flex-shrink: 1;
+          max-width: none;
+          + span {
+            display: none;
+          }
         }
       }
     </style>
